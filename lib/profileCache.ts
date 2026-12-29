@@ -1,6 +1,9 @@
 export interface UserProfile {
   full_name: string;
+  email?: string;
   role: string;
+  faculty_code?: string | null;
+  assigned_divisions?: string[];
 }
 
 const CACHE_KEY = 'classfolio_profile';

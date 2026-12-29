@@ -360,6 +360,15 @@ export interface TeacherInfo {
   full_name: string;
   email: string;
   created_at: string;
+  faculty_code?: string | null;
+  assigned_divisions?: string[];
+}
+
+/** Per-division summary for the Faculty dashboard */
+export interface FacultyDivisionSummary {
+  id: number;
+  name: string;
+  student_count: number;
 }
 
 /** Stats for the Faculty dashboard */
@@ -367,4 +376,5 @@ export interface FacultyDashboardStats {
   total_students: number;
   total_divisions: number;
   uploaded_today: number;
+  divisions?: FacultyDivisionSummary[];
 }

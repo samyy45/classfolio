@@ -272,6 +272,8 @@ export default function HODTeachersPage() {
                   <thead>
                     <tr style={{ background: '#F9FAFB', borderBottom: '1px solid #E5E7EB' }}>
                       <th style={{ padding: '12px 24px', fontSize: '12px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Name</th>
+                      <th style={{ padding: '12px 24px', fontSize: '12px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Code</th>
+                      <th style={{ padding: '12px 24px', fontSize: '12px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Assigned Divisions</th>
                       <th style={{ padding: '12px 24px', fontSize: '12px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Email</th>
                       <th style={{ padding: '12px 24px', fontSize: '12px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Joined Date</th>
                       <th style={{ padding: '12px 24px', fontSize: '12px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'right' }}>Actions</th>
@@ -284,6 +286,22 @@ export default function HODTeachersPage() {
                         <tr key={teacher.id} style={{ borderBottom: '1px solid #E5E7EB', background: '#FFFFFF' }}>
                           <td style={{ padding: '16px 24px', fontSize: '14px', fontWeight: 500, color: '#111827' }}>
                             {teacher.full_name}
+                          </td>
+                          <td style={{ padding: '16px 24px', fontSize: '13px', fontWeight: 600, color: '#4F46E5' }}>
+                            {teacher.faculty_code ? (
+                              <span style={{ background: '#EEF2FF', padding: '3px 8px', borderRadius: '6px' }}>{teacher.faculty_code}</span>
+                            ) : '—'}
+                          </td>
+                          <td style={{ padding: '16px 24px', fontSize: '13px', color: '#4B5563' }}>
+                            {teacher.assigned_divisions && teacher.assigned_divisions.length > 0 ? (
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                                {teacher.assigned_divisions.map(divName => (
+                                  <span key={divName} style={{ background: '#F3F4F6', color: '#374151', padding: '2px 8px', borderRadius: '9999px', fontSize: '12px', fontWeight: 500 }}>
+                                    {divName}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : '—'}
                           </td>
                           <td style={{ padding: '16px 24px', fontSize: '14px', color: '#4B5563' }}>
                             {teacher.email}
@@ -327,8 +345,24 @@ export default function HODTeachersPage() {
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
                       <div>
-                        <p style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#111827' }}>{teacher.full_name}</p>
+                        <p style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#111827' }}>
+                          {teacher.full_name}{' '}
+                          {teacher.faculty_code && (
+                            <span style={{ background: '#EEF2FF', color: '#4F46E5', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', marginLeft: '4px' }}>
+                              {teacher.faculty_code}
+                            </span>
+                          )}
+                        </p>
                         <p style={{ margin: '3px 0 0', fontSize: '13px', color: '#4B5563' }}>{teacher.email}</p>
+                        {teacher.assigned_divisions && teacher.assigned_divisions.length > 0 && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
+                            {teacher.assigned_divisions.map(divName => (
+                              <span key={divName} style={{ background: '#F3F4F6', color: '#374151', padding: '2px 8px', borderRadius: '9999px', fontSize: '11px', fontWeight: 500 }}>
+                                {divName}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <p style={{ margin: '0 0 14px', fontSize: '12px', color: '#6B7280' }}>

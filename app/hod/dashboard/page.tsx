@@ -46,6 +46,7 @@ function StatCard({
 }) {
   return (
     <div
+      className="cf-stat-card"
       style={{
         background: '#FFFFFF',
         borderRadius: '12px',
@@ -56,6 +57,7 @@ function StatCard({
       }}
     >
       <p
+        className="cf-stat-label"
         style={{
           fontSize: '12px',
           fontWeight: 500,
@@ -63,32 +65,35 @@ function StatCard({
           letterSpacing: '0.06em',
           color: '#6B7280',
           marginBottom: '8px',
+          marginTop: 0,
           display: 'flex',
           alignItems: 'center',
           gap: '6px'
         }}
       >
-        {Icon && <Icon size={14} strokeWidth={2} style={{ display: 'inline-block', verticalAlign: 'text-bottom' }} />}
-        {label}
+        {Icon && <Icon size={14} strokeWidth={2} aria-hidden="true" style={{ flexShrink: 0 }} />}
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
       </p>
 
       {loading ? (
         <div className="skeleton" style={{ height: '32px', width: '60%', borderRadius: '4px' }} />
       ) : (
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
           <p
+            className="cf-stat-value"
             style={{
               fontSize: '32px',
               fontWeight: 700,
               color: '#111827',
               lineHeight: 1.1,
               margin: 0,
+              fontVariantNumeric: 'tabular-nums',
             }}
           >
             {value}
           </p>
           {subtext && (
-            <span style={{ fontSize: '14px', fontWeight: 600, color: subtextColor || '#6B7280' }}>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: subtextColor || '#6B7280' }}>
               {subtext}
             </span>
           )}
@@ -322,8 +327,15 @@ export default function HODDashboardPage() {
 
         @media (max-width: 767px) {
           #cf-sidebar { display: none !important; }
-          #cf-bottom-nav { display: flex !important; }
-          #cf-main { padding: 0 0 72px 0 !important; margin-left: 0 !important; }
+          #cf-bottom-nav {
+            display: flex !important;
+            padding-bottom: env(safe-area-inset-bottom);
+            height: calc(64px + env(safe-area-inset-bottom)) !important;
+          }
+          #cf-main {
+            padding: 0 0 calc(80px + env(safe-area-inset-bottom)) 0 !important;
+            margin-left: 0 !important;
+          }
           #cf-topbar { 
             padding: 12px 16px !important; 
             height: auto !important; 
@@ -331,7 +343,19 @@ export default function HODDashboardPage() {
             gap: 8px !important;
           }
           #cf-content { padding: 16px !important; }
-          #cf-cards { flex-direction: column !important; }
+          #cf-cards {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+            margin-bottom: 18px !important;
+          }
+          .cf-stat-card {
+            min-width: 0 !important;
+            padding: 14px !important;
+            border-radius: 10px !important;
+          }
+          .cf-stat-label { font-size: 10.5px !important; margin-bottom: 6px !important; }
+          .cf-stat-value { font-size: 22px !important; }
           #cf-charts { flex-direction: column !important; }
         }
         @media (min-width: 768px) {

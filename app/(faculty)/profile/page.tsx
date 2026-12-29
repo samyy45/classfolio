@@ -2,14 +2,14 @@
 
 import { useEffect, useState, useCallback, FormEvent } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { getCachedProfile, setCachedProfile, clearCachedProfile } from '@/lib/profileCache';
+import { UserProfile, getCachedProfile, setCachedProfile, clearCachedProfile } from '@/lib/profileCache';
 import { LayoutGrid, GraduationCap, Users, UserCheck, Upload, User, LogOut, Check, AlertCircle, Pencil } from 'lucide-react';
 
 export default function ProfilePage() {
   const router = useRouter();
   const pathname = usePathname();
 
-  const [profile, setProfile] = useState<{ full_name: string; email: string; role: string } | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   
   const [fullName, setFullName] = useState('');
@@ -339,20 +339,60 @@ export default function ProfilePage() {
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, color: '#374151', marginBottom: '8px' }}>
                   Role
                 </label>
-                <span style={{ 
-                  display: 'inline-block',
-                  background: profile?.role === 'hod' ? '#E0E7FF' : '#F3F4F6',
-                  color: profile?.role === 'hod' ? '#3730A3' : '#374151',
-                  padding: '4px 12px',
-                  borderRadius: '12px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em'
-                }}>
-                  {profile?.role === 'hod' ? 'HOD' : 'Faculty'}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ 
+                    display: 'inline-block',
+                    background: profile?.role === 'hod' ? '#E0E7FF' : '#F3F4F6',
+                    color: profile?.role === 'hod' ? '#3730A3' : '#374151',
+                    padding: '4px 12px',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em'
+                  }}>
+                    {profile?.role === 'hod' ? 'HOD' : 'Faculty'}
+                  </span>
+                  {profile?.faculty_code && (
+                    <span style={{
+                      display: 'inline-block',
+                      background: '#EEF2FF',
+                      color: '#4F46E5',
+                      padding: '4px 10px',
+                      borderRadius: '12px',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                    }}>
+                      Code: {profile.faculty_code}
+                    </span>
+                  )}
+                </div>
               </div>
+
+              {profile?.assigned_divisions && profile.assigned_divisions.length > 0 && (
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, color: '#374151', marginBottom: '8px' }}>
+                    Assigned Divisions
+                  </label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                    {profile.assigned_divisions.map((divName) => (
+                      <span
+                        key={divName}
+                        style={{
+                          background: '#EEF2FF',
+                          color: '#3730A3',
+                          padding: '5px 12px',
+                          borderRadius: '9999px',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {divName}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {isEditing && (
                 <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '24px', display: 'flex', alignItems: 'center', gap: '12px' }}>

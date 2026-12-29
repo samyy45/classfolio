@@ -26,9 +26,18 @@ export async function GET() {
   }
 
   // 3. Return only the fields the client needs (never expose the UUID here)
+  const metadata = (user.user_metadata || {}) as {
+    faculty_code?: string | null;
+    assigned_divisions?: string[];
+  };
+
   return Response.json({
     full_name: profile.full_name,
     email: profile.email,
     role: profile.role,
+    faculty_code: metadata.faculty_code ?? null,
+    assigned_divisions: Array.isArray(metadata.assigned_divisions)
+      ? metadata.assigned_divisions
+      : [],
   });
 }

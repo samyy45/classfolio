@@ -44,9 +44,27 @@ export async function GET() {
     .select('*', { count: 'exact', head: true })
     .gte('created_at', todayStart.toISOString());
 
+  // Active divisions with active student counts
+  const [{ data: divisionsData }, { data: activeStudents }] = await Promise.all([
+    supabase.from('divisions').select('id, name').eq('is_active', true).order('name', { ascending: true }),
+    supabase.from('students').select('division_id').eq('status', 'Active'),
+  ]);
+
+  const countByDiv: Record<number, number> = {};
+  for (const st of activeStudents ?? []) {
+    countByDiv[st.division_id] = (countByDiv[st.division_id] ?? 0) + 1;
+  }
+
+  const divisions = (divisionsData ?? []).map((d) => ({
+    id: d.id,
+    name: d.name,
+    student_count: countByDiv[d.id] ?? 0,
+  }));
+
   return Response.json({
     total_students: totalStudents ?? 0,
     total_divisions: totalDivisions ?? 0,
     uploaded_today: uploadedToday ?? 0,
+    divisions,
   });
 }

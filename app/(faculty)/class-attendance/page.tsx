@@ -11,6 +11,13 @@ import * as XLSX from 'xlsx';
 interface Profile {
   full_name: string;
   role: string;
+  faculty_code?: string | null;
+  assigned_divisions?: string[];
+}
+
+interface DivisionOption {
+  id: number;
+  name: string;
 }
 
 interface StudentRow {
@@ -24,6 +31,7 @@ export default function ClassAttendancePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
 
+  const [divisions, setDivisions] = useState<DivisionOption[]>([]);
   const [divisionId, setDivisionId] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [periodId, setPeriodId] = useState(LECTURE_SLOTS[0].id);
@@ -66,11 +74,24 @@ export default function ClassAttendancePage() {
 
   // ── Auth ──────────────────────────────────────────────────────────────────
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paramDivId = params.get('divisionId');
+    if (paramDivId) setDivisionId(paramDivId);
+
     fetch('/api/auth/me').then(r => r.json()).then(d => {
       if (d && d.full_name) setProfile(d);
       else router.push('/login');
     }).catch(() => router.push('/login'));
   }, [router]);
+
+  // Auto-select the teacher's first assigned division when none is chosen yet
+  useEffect(() => {
+    if (divisionId || divisions.length === 0 || !profile?.assigned_divisions?.length) return;
+    const firstAssigned = divisions.find(d =>
+      profile.assigned_divisions?.some(name => name.toLowerCase() === d.name.toLowerCase())
+    );
+    if (firstAssigned) setDivisionId(String(firstAssigned.id));
+  }, [divisionId, divisions, profile]);
 
   // ── Load session (includes holiday + skip flags from API) ─────────────────
   const loadSession = useCallback(async (divId: string, d: string, pid: string) => {
@@ -331,10 +352,48 @@ export default function ClassAttendancePage() {
           )}
         </div>
 
+        {/* Quick pills for teacher's assigned divisions */}
+        {profile?.assigned_divisions && profile.assigned_divisions.length > 0 && divisions.length > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              My Divisions:
+            </span>
+            {divisions
+              .filter(d => profile.assigned_divisions?.some(n => n.toLowerCase() === d.name.toLowerCase()))
+              .map(d => {
+                const active = divisionId === String(d.id);
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setDivisionId(String(d.id))}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 9999,
+                      border: `1px solid ${active ? '#4F46E5' : '#D1D5DB'}`,
+                      background: active ? '#4F46E5' : '#FFFFFF',
+                      color: active ? '#FFFFFF' : '#374151',
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {d.name}
+                  </button>
+                );
+              })}
+          </div>
+        )}
+
         {/* Filters */}
         <div className="att-filters">
           <div style={{ flex: 1, minWidth: 200 }}>
-            <DivisionFilter value={divisionId} onChange={setDivisionId} />
+            <DivisionFilter
+              value={divisionId}
+              onChange={setDivisionId}
+              assignedDivisions={profile?.assigned_divisions}
+              onDivisionsLoaded={setDivisions}
+            />
           </div>
           <div style={{ flex: 1, minWidth: 200 }}>
             <select value={periodId} onChange={e => setPeriodId(e.target.value as 'L1'|'L2'|'L3'|'L4'|'L5'|'L6')} style={{ width: '100%', padding: '10px 14px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, color: '#111827', background: '#FFF' }}>

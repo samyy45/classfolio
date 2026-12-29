@@ -255,6 +255,10 @@ function StudentsPageContent() {
     if (searchParams.get('upload') === 'true') {
       setIsUploadOpen(true);
     }
+    const divParam = searchParams.get('division_id');
+    if (divParam) {
+      setDivisionId(divParam);
+    }
   }, [searchParams]);
 
   useEffect(() => {
@@ -544,6 +548,54 @@ function StudentsPageContent() {
           </div>
 
           {/* Filter bar */}
+          {profile?.assigned_divisions && profile.assigned_divisions.length > 0 && divisions.length > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                My Divisions:
+              </span>
+              <button
+                type="button"
+                onClick={() => setDivisionId('')}
+                style={{
+                  padding: '5px 12px',
+                  borderRadius: 9999,
+                  border: `1px solid ${divisionId === '' ? '#4F46E5' : '#D1D5DB'}`,
+                  background: divisionId === '' ? '#4F46E5' : '#FFFFFF',
+                  color: divisionId === '' ? '#FFFFFF' : '#374151',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                All
+              </button>
+              {divisions
+                .filter(d => profile.assigned_divisions?.some(n => n.toLowerCase() === d.name.toLowerCase()))
+                .map(d => {
+                  const active = divisionId === String(d.id);
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setDivisionId(String(d.id))}
+                      style={{
+                        padding: '5px 12px',
+                        borderRadius: 9999,
+                        border: `1px solid ${active ? '#4F46E5' : '#D1D5DB'}`,
+                        background: active ? '#4F46E5' : '#FFFFFF',
+                        color: active ? '#FFFFFF' : '#374151',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {d.name}
+                    </button>
+                  );
+                })}
+            </div>
+          )}
+
           <div
             id="sl-filter-bar"
             style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 20, flexWrap: 'wrap' }}

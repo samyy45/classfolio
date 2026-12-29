@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabaseServer';
+import { createClient, createAdminClient } from '@/lib/supabaseServer';
 import { HODDashboardStats, DivisionStats, TeacherInfo } from '@/types/index';
 
 export async function GET() {
@@ -24,7 +24,8 @@ export async function GET() {
     }
 
     // Step 3: Compute stats
-    const [studentsRes, divisionsRes, teachersRes] = await Promise.all([
+    const adminSupabase = createAdminClient();
+    const [studentsRes, divisionsRes, teachersRes, authUsersRes] = await Promise.all([
       supabase.from('students')
         .select('division_id, fees_status, scholarship_status, hostel_status, sem1_attendance, sem2_attendance')
         .eq('status', 'Active'),
@@ -34,16 +35,28 @@ export async function GET() {
       supabase.from('profiles')
         .select('id, full_name, email, created_at')
         .eq('role', 'faculty')
-        .order('created_at', { ascending: true })
+        .order('created_at', { ascending: true }),
+      adminSupabase.auth.admin.listUsers({ perPage: 1000 }),
     ]);
 
     if (studentsRes.error) throw studentsRes.error;
     if (divisionsRes.error) throw divisionsRes.error;
     if (teachersRes.error) throw teachersRes.error;
 
+    const authMetaById = new Map(
+      (authUsersRes.data?.users ?? []).map((u) => [u.id, u.user_metadata || {}])
+    );
+
     const students = studentsRes.data;
     const activeDivisions = divisionsRes.data;
-    const teachers: TeacherInfo[] = teachersRes.data;
+    const teachers: TeacherInfo[] = teachersRes.data.map((t) => {
+      const meta = authMetaById.get(t.id) as { faculty_code?: string; assigned_divisions?: string[] } | undefined;
+      return {
+        ...t,
+        faculty_code: meta?.faculty_code ?? null,
+        assigned_divisions: Array.isArray(meta?.assigned_divisions) ? meta.assigned_divisions : [],
+      };
+    });
 
     let fees_paid = 0;
     let fees_unpaid = 0;

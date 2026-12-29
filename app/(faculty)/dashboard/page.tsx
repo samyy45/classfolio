@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { getCachedProfile, setCachedProfile, clearCachedProfile, UserProfile } from '@/lib/profileCache';
-import { LayoutGrid, GraduationCap, Users, UserCheck, Upload, User, LogOut, Users2, Folder, Briefcase, PlusCircle, FileUp } from 'lucide-react';
+import { LayoutGrid, GraduationCap, Users, UserCheck, Upload, User, LogOut, Users2, Folder, Briefcase, PlusCircle, FileUp, TrendingUp } from 'lucide-react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -13,6 +13,7 @@ interface DashboardStats {
   total_students: number;
   total_divisions: number;
   uploaded_today: number;
+  divisions?: { id: number; name: string; student_count: number }[];
 }
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
@@ -21,13 +22,18 @@ function StatCard({
   label,
   value,
   Icon,
+  valueColor,
+  className = '',
 }: {
   label: string;
   value: string | number;
   Icon: React.ElementType;
+  valueColor?: string;
+  className?: string;
 }) {
   return (
     <div
+      className={`cf-stat-card ${className}`.trim()}
       style={{
         background: '#FFFFFF',
         borderRadius: '12px',
@@ -38,6 +44,7 @@ function StatCard({
       }}
     >
       <p
+        className="cf-stat-label"
         style={{
           fontSize: '12px',
           fontWeight: 500,
@@ -45,16 +52,24 @@ function StatCard({
           letterSpacing: '0.06em',
           color: '#6B7280',
           marginBottom: '8px',
+          marginTop: 0,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
         }}
       >
-        <Icon size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} strokeWidth={2} /> {label}
+        <Icon size={14} strokeWidth={2} aria-hidden="true" style={{ flexShrink: 0 }} />
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
       </p>
       <p
+        className="cf-stat-value"
         style={{
           fontSize: '32px',
           fontWeight: 700,
-          color: '#111827',
+          color: valueColor ?? '#111827',
           lineHeight: 1.1,
+          margin: 0,
+          fontVariantNumeric: 'tabular-nums',
         }}
       >
         {value}
@@ -67,37 +82,45 @@ function QuickActionButton({
   label,
   Icon,
   onClick,
+  variant = 'primary',
 }: {
   label: string;
   Icon: React.ElementType;
   onClick: () => void;
+  variant?: 'primary' | 'secondary';
 }) {
   const [hovered, setHovered] = useState(false);
+  const isPrimary = variant === 'primary';
   return (
     <button
+      type="button"
+      className={`cf-action-btn ${isPrimary ? 'cf-action-primary' : 'cf-action-secondary'}`}
       onClick={onClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        background: hovered ? '#4338CA' : '#4F46E5',
-        color: '#FFFFFF',
-        border: 'none',
-        borderRadius: '8px',
-        padding: '12px 24px',
+        background: isPrimary
+          ? (hovered ? '#4338CA' : '#4F46E5')
+          : (hovered ? '#EEF2FF' : '#FFFFFF'),
+        color: isPrimary ? '#FFFFFF' : '#1E1B4B',
+        border: isPrimary ? '1px solid transparent' : '1px solid #E5E7EB',
+        borderRadius: '10px',
+        padding: '12px 18px',
         fontSize: '14px',
-        fontWeight: 500,
+        fontWeight: 600,
         cursor: 'pointer',
-        transition: 'background 0.15s ease',
+        transition: 'background 0.15s ease, transform 0.1s ease',
         width: '100%',
         minHeight: '44px',
         textAlign: 'left',
         display: 'flex',
         alignItems: 'center',
-        gap: '8px'
+        gap: '10px',
+        touchAction: 'manipulation',
       }}
     >
-      <Icon size={18} strokeWidth={2} />
-      {label}
+      <Icon size={18} strokeWidth={2} aria-hidden="true" style={{ flexShrink: 0, color: isPrimary ? '#FFFFFF' : '#4F46E5' }} />
+      <span>{label}</span>
     </button>
   );
 }
@@ -185,6 +208,11 @@ export default function FacultyDashboardPage() {
   const totalStudents = loadingStats ? '—' : (stats?.total_students ?? 0);
   const totalDivisions = loadingStats ? '—' : (stats?.total_divisions ?? 0);
   const uploadedToday = loadingStats ? '—' : (stats?.uploaded_today ?? 0);
+  const assignedDivisionNames = profile?.assigned_divisions ?? [];
+  const assignedSet = new Set(assignedDivisionNames.map((n) => n.toLowerCase()));
+  const myDivisions = (stats?.divisions ?? []).filter((d) =>
+    assignedSet.has(d.name.toLowerCase())
+  );
 
   // ── Shared nav items ──────────────────────────────────────────────────────
 
@@ -203,7 +231,8 @@ export default function FacultyDashboardPage() {
         fontFamily:
           "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
         display: 'flex',
-        height: '100vh',
+        minHeight: '100dvh',
+        height: '100dvh',
         overflow: 'hidden',
         background: '#F8F9FA',
       }}
@@ -212,24 +241,104 @@ export default function FacultyDashboardPage() {
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-        /* Sidebar hidden on mobile */
+        .cf-action-btn:active { transform: scale(0.98); }
+        .cf-today-desktop { display: flex; }
+        .cf-today-mobile { display: none; }
+
+        /* Mobile compact bento layout & action-first order */
         @media (max-width: 767px) {
           #cf-sidebar { display: none !important; }
-          #cf-bottom-nav { display: flex !important; }
-          #cf-main { padding: 0 0 72px 0 !important; margin-left: 0 !important; }
+          #cf-bottom-nav {
+            display: flex !important;
+            padding-bottom: env(safe-area-inset-bottom);
+            height: calc(64px + env(safe-area-inset-bottom)) !important;
+          }
+          #cf-main {
+            padding: 0 0 calc(80px + env(safe-area-inset-bottom)) 0 !important;
+            margin-left: 0 !important;
+            height: 100dvh !important;
+          }
           #cf-topbar { 
             padding: 12px 16px !important; 
             height: auto !important; 
             flex-wrap: wrap !important;
             gap: 8px !important;
           }
-          #cf-content { padding: 16px !important; }
-          #cf-cards { flex-direction: column !important; }
-          #cf-actions { flex-direction: column !important; }
+          #cf-content {
+            padding: 16px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 18px !important;
+          }
+          .cf-section-actions { order: 1; }
+          .cf-section-divisions { order: 2; margin-bottom: 0 !important; }
+          .cf-section-overview { order: 3; }
+          .cf-desktop-divider { display: none !important; }
+          .cf-section-heading { font-size: 15px !important; margin-bottom: 10px !important; }
+
+          #cf-cards {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+            margin-bottom: 0 !important;
+          }
+          .cf-stat-card {
+            min-width: 0 !important;
+            padding: 14px !important;
+            border-radius: 10px !important;
+          }
+          .cf-stat-label {
+            font-size: 10.5px !important;
+            margin-bottom: 6px !important;
+          }
+          .cf-stat-value {
+            font-size: 22px !important;
+          }
+          .cf-today-mobile { display: block; }
+          .cf-today-desktop { display: none !important; }
+
+          #cf-actions {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+          }
+          .cf-action-btn {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            justify-content: space-between !important;
+            min-height: 76px !important;
+            padding: 12px 14px !important;
+            font-size: 13px !important;
+            line-height: 1.25 !important;
+            gap: 8px !important;
+          }
+          #cf-my-divisions-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+          }
+          .cf-div-card {
+            padding: 12px !important;
+            gap: 10px !important;
+            border-radius: 10px !important;
+          }
+          .cf-div-card-head {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 4px !important;
+          }
+          .cf-div-card-actions {
+            flex-direction: column !important;
+            gap: 6px !important;
+          }
         }
         /* Bottom nav hidden on desktop */
         @media (min-width: 768px) {
           #cf-bottom-nav { display: none !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .cf-action-btn { transition: none !important; }
+          .cf-action-btn:active { transform: none !important; }
         }
 
         * { box-sizing: border-box; }
@@ -484,20 +593,36 @@ export default function FacultyDashboardPage() {
             </p>
           </div>
 
-          {/* Role badge */}
-          <span
-            style={{
-              background: '#DBEAFE',
-              color: '#2563EB',
-              fontSize: '12px',
-              fontWeight: 600,
-              padding: '4px 12px',
-              borderRadius: '9999px',
-              textTransform: 'capitalize',
-            }}
-          >
-            {profile?.role ?? 'Faculty'}
-          </span>
+          {/* Role + Code badges */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {profile?.faculty_code && (
+              <span
+                style={{
+                  background: '#EEF2FF',
+                  color: '#4F46E5',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  padding: '4px 10px',
+                  borderRadius: '9999px',
+                }}
+              >
+                {profile.faculty_code}
+              </span>
+            )}
+            <span
+              style={{
+                background: '#DBEAFE',
+                color: '#2563EB',
+                fontSize: '12px',
+                fontWeight: 600,
+                padding: '4px 12px',
+                borderRadius: '9999px',
+                textTransform: 'capitalize',
+              }}
+            >
+              {profile?.role ?? 'Faculty'}
+            </span>
+          </div>
         </header>
 
         {/* ── Page content ─────────────────────────────────────────────────── */}
@@ -509,9 +634,10 @@ export default function FacultyDashboardPage() {
           }}
         >
           {/* Section: Stat cards */}
-          <section aria-labelledby="stats-heading">
+          <section aria-labelledby="stats-heading" className="cf-section-overview">
             <h2
               id="stats-heading"
+              className="cf-section-heading"
               style={{
                 fontSize: '18px',
                 fontWeight: 600,
@@ -544,21 +670,113 @@ export default function FacultyDashboardPage() {
               />
               <StatCard
                 label="My Role"
-                value="Faculty"
+                value={profile?.faculty_code ? `Faculty · ${profile.faculty_code}` : 'Faculty'}
                 Icon={Briefcase}
+              />
+              <StatCard
+                label="Added Today"
+                value={uploadedToday}
+                Icon={TrendingUp}
+                valueColor="#16A34A"
+                className="cf-today-mobile"
               />
             </div>
           </section>
 
+          {/* Section: My Assigned Divisions */}
+          {myDivisions.length > 0 && (
+            <section aria-labelledby="my-divisions-heading" className="cf-section-divisions" style={{ marginBottom: '32px' }}>
+              <h2
+                id="my-divisions-heading"
+                className="cf-section-heading"
+                style={{
+                  fontSize: '18px',
+                  fontWeight: 600,
+                  color: '#111827',
+                  marginBottom: '16px',
+                  marginTop: 0,
+                }}
+              >
+                My Assigned Divisions
+              </h2>
+              <div id="cf-my-divisions-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+                {myDivisions.map((div) => (
+                  <div
+                    key={div.id}
+                    className="cf-div-card"
+                    style={{
+                      background: '#FFFFFF',
+                      borderRadius: '12px',
+                      boxShadow: '0 1px 4px rgba(0,0,0,0.08), 0 0 0 1px #E5E7EB',
+                      padding: '20px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '14px',
+                    }}
+                  >
+                    <div className="cf-div-card-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: '15px', fontWeight: 700, color: '#111827' }}>{div.name}</span>
+                      <span style={{ background: '#EEF2FF', color: '#4F46E5', fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '9999px' }}>
+                        {div.student_count} students
+                      </span>
+                    </div>
+                    <div className="cf-div-card-actions" style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => navTo(`/class-attendance?divisionId=${div.id}`)}
+                        style={{
+                          flex: 1,
+                          padding: '9px 10px',
+                          minHeight: '40px',
+                          background: '#4F46E5',
+                          color: '#FFFFFF',
+                          border: 'none',
+                          borderRadius: '8px',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          touchAction: 'manipulation',
+                        }}
+                      >
+                        Take Attendance
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navTo(`/students?division_id=${div.id}`)}
+                        style={{
+                          flex: 1,
+                          padding: '9px 10px',
+                          minHeight: '40px',
+                          background: '#FFFFFF',
+                          color: '#374151',
+                          border: '1px solid #D1D5DB',
+                          borderRadius: '8px',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          touchAction: 'manipulation',
+                        }}
+                      >
+                        View Students
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Divider */}
           <hr
+            className="cf-desktop-divider"
             style={{ border: 'none', borderTop: '1px solid #E5E7EB', margin: '0 0 28px' }}
           />
 
           {/* Section: Quick Actions */}
-          <section aria-labelledby="actions-heading">
+          <section aria-labelledby="actions-heading" className="cf-section-actions">
             <h2
               id="actions-heading"
+              className="cf-section-heading"
               style={{
                 fontSize: '18px',
                 fontWeight: 600,
@@ -580,15 +798,25 @@ export default function FacultyDashboardPage() {
             >
               <div style={{ flex: '1 1 180px' }}>
                 <QuickActionButton
-                  label="View All Students"
+                  label="Take Attendance"
+                  Icon={UserCheck}
+                  variant="primary"
+                  onClick={() => navTo('/class-attendance')}
+                />
+              </div>
+              <div style={{ flex: '1 1 180px' }}>
+                <QuickActionButton
+                  label="View Students"
                   Icon={Users}
+                  variant="secondary"
                   onClick={() => navTo('/students')}
                 />
               </div>
               <div style={{ flex: '1 1 180px' }}>
                 <QuickActionButton
-                  label="Add Student Manually"
+                  label="Add Student"
                   Icon={PlusCircle}
+                  variant="secondary"
                   onClick={() => navTo('/students/new')}
                 />
               </div>
@@ -596,27 +824,30 @@ export default function FacultyDashboardPage() {
                 <QuickActionButton
                   label="Upload Excel"
                   Icon={FileUp}
+                  variant="secondary"
                   onClick={() => navTo('/upload')}
                 />
               </div>
             </div>
           </section>
 
-          {/* Upload today card — below quick actions */}
+          {/* Upload today card — desktop only (shown inside 2x2 grid on mobile) */}
           {!loadingStats && (
             <div
+              className="cf-today-desktop"
               style={{
                 marginTop: '32px',
                 background: '#FFFFFF',
                 borderRadius: '12px',
                 boxShadow: '0 1px 4px rgba(0,0,0,0.08), 0 0 0 1px #E5E7EB',
                 padding: '20px 24px',
-                display: 'flex',
                 alignItems: 'center',
                 gap: '16px',
               }}
             >
-              <span style={{ fontSize: '28px' }}>📈</span>
+              <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#16A34A', flexShrink: 0 }}>
+                <TrendingUp size={22} strokeWidth={2} aria-hidden="true" />
+              </div>
               <div>
                 <p
                   style={{
@@ -636,6 +867,7 @@ export default function FacultyDashboardPage() {
                     fontWeight: 700,
                     color: '#16A34A',
                     margin: 0,
+                    fontVariantNumeric: 'tabular-nums',
                   }}
                 >
                   {uploadedToday}

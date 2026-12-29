@@ -4,6 +4,7 @@ import { Inter } from "next/font/google";
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { clearCachedProfile } from "@/lib/profileCache";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -54,10 +55,11 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
+      clearCachedProfile();
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({ email: email.trim(), password, portal: tab }),
       });
 
       const data = (await res.json()) as { role?: "hod" | "faculty"; error?: string };
@@ -70,16 +72,27 @@ export default function LoginPage() {
         setError("Invalid email or password");
         return;
       }
+      if (res.status === 403) {
+        setError(data.error ?? "Please use the correct login tab for your role.");
+        return;
+      }
       if (!res.ok) {
         setError(data.error ?? "Something went wrong. Please try again.");
         return;
       }
 
+      const params = new URLSearchParams(window.location.search);
+      const redirectTo = params.get("redirectTo");
+      const safeRedirect =
+        redirectTo && redirectTo.startsWith("/") && !redirectTo.startsWith("//")
+          ? redirectTo
+          : null;
+
       // 200 — redirect based on role
       if (data.role === "hod") {
-        router.push("/hod/dashboard");
+        router.push(safeRedirect && safeRedirect.startsWith("/hod") ? safeRedirect : "/hod/dashboard");
       } else {
-        router.push("/dashboard");
+        router.push(safeRedirect && !safeRedirect.startsWith("/hod") ? safeRedirect : "/dashboard");
       }
     } catch {
       setError("Network error. Please check your connection and try again.");
@@ -125,7 +138,7 @@ export default function LoginPage() {
             <div>
               <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-[#111827]">Email</label>
               <input
-                id="email" type="email" autoComplete="email" placeholder="faculty@college.edu"
+                id="email" type="email" autoComplete="email" placeholder={tab === "hod" ? "hod@college.edu" : "teacher@tssm.edu.in"}
                 value={email} onChange={(e) => setEmail(e.target.value)} disabled={isSubmitting}
                 className="w-full rounded-[6px] border border-[#E5E7EB] px-3 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#4F46E5] focus:outline-none focus:ring-1 focus:ring-[#4F46E5] disabled:cursor-not-allowed disabled:opacity-60"
               />

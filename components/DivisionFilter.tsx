@@ -10,24 +10,39 @@ interface Division {
 interface DivisionFilterProps {
   value: string;
   onChange: (val: string) => void;
+  assignedDivisions?: string[];
+  onDivisionsLoaded?: (divisions: Division[]) => void;
 }
 
-export default function DivisionFilter({ value, onChange }: DivisionFilterProps) {
+export default function DivisionFilter({
+  value,
+  onChange,
+  assignedDivisions = [],
+  onDivisionsLoaded,
+}: DivisionFilterProps) {
   const [divisions, setDivisions] = useState<Division[]>([]);
 
   useEffect(() => {
     fetch('/api/divisions')
-      .then(r => r.json())
-      .then(d => {
-        if (Array.isArray(d)) setDivisions(d);
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d)) {
+          setDivisions(d);
+          onDivisionsLoaded?.(d);
+        }
       })
       .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const assignedSet = new Set(assignedDivisions.map((n) => n.toLowerCase()));
+  const myDivs = divisions.filter((d) => assignedSet.has(d.name.toLowerCase()));
+  const otherDivs = divisions.filter((d) => !assignedSet.has(d.name.toLowerCase()));
 
   return (
     <select
       value={value}
-      onChange={e => onChange(e.target.value)}
+      onChange={(e) => onChange(e.target.value)}
       aria-label="Filter by division"
       style={{
         width: '100%',
@@ -41,9 +56,32 @@ export default function DivisionFilter({ value, onChange }: DivisionFilterProps)
       }}
     >
       <option value="">Select Division</option>
-      {divisions.map(d => (
-        <option key={d.id} value={String(d.id)}>{d.name}</option>
-      ))}
+      {myDivs.length > 0 ? (
+        <>
+          <optgroup label="My Assigned Divisions">
+            {myDivs.map((d) => (
+              <option key={d.id} value={String(d.id)}>
+                {d.name}
+              </option>
+            ))}
+          </optgroup>
+          {otherDivs.length > 0 && (
+            <optgroup label="Other Divisions">
+              {otherDivs.map((d) => (
+                <option key={d.id} value={String(d.id)}>
+                  {d.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </>
+      ) : (
+        divisions.map((d) => (
+          <option key={d.id} value={String(d.id)}>
+            {d.name}
+          </option>
+        ))
+      )}
     </select>
   );
 }

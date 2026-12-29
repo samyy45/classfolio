@@ -26,11 +26,17 @@ export async function POST(request: NextRequest) {
   // Step 2: Parse body
   let email: string;
   let password: string;
+  let portal: 'faculty' | 'hod' | undefined;
 
   try {
-    const body = (await request.json()) as { email?: unknown; password?: unknown };
+    const body = (await request.json()) as {
+      email?: unknown;
+      password?: unknown;
+      portal?: unknown;
+    };
     email    = typeof body.email    === 'string' ? body.email.trim() : '';
     password = typeof body.password === 'string' ? body.password     : '';
+    portal   = body.portal === 'faculty' || body.portal === 'hod' ? body.portal : undefined;
   } catch {
     return Response.json({ error: 'Invalid request body.' }, { status: 400 });
   }
@@ -63,9 +69,26 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (profileError || !profile) {
+    await supabase.auth.signOut();
     return Response.json(
       { error: 'Account profile not found. Contact your HOD.' },
       { status: 401 }
+    );
+  }
+
+  // Enforce selected login portal tab
+  if (portal === 'faculty' && profile.role === 'hod') {
+    await supabase.auth.signOut();
+    return Response.json(
+      { error: 'This is the Faculty login. Please switch to the HOD tab.' },
+      { status: 403 }
+    );
+  }
+  if (portal === 'hod' && profile.role !== 'hod') {
+    await supabase.auth.signOut();
+    return Response.json(
+      { error: 'This is a Faculty account. Please switch to the Faculty tab.' },
+      { status: 403 }
     );
   }
 
