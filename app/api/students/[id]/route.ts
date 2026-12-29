@@ -266,40 +266,52 @@ export async function PATCH(
     update['cprn_number'] = body['cprn_number'] === '' || body['cprn_number'] === null ? null : String(body['cprn_number']).trim();
   }
 
-  // gender (case-insensitive)
+  // gender (case-insensitive, nullable when not yet provided)
   if ('gender' in body) {
-    const canonical = matchEnum(String(body['gender'] ?? ''), [...GENDERS]);
-    if (!canonical) {
-      return Response.json(
-        { error: `gender must be one of: ${GENDERS.join(', ')}` },
-        { status: 400 }
-      );
+    if (body['gender'] === null || String(body['gender']).trim() === '') {
+      update['gender'] = null;
+    } else {
+      const canonical = matchEnum(String(body['gender']), [...GENDERS]);
+      if (!canonical) {
+        return Response.json(
+          { error: `gender must be one of: ${GENDERS.join(', ')}` },
+          { status: 400 }
+        );
+      }
+      update['gender'] = canonical;
     }
-    update['gender'] = canonical;
   }
 
-  // category (case-insensitive)
+  // category (case-insensitive, nullable when not yet provided)
   if ('category' in body) {
-    const canonical = matchEnum(String(body['category'] ?? ''), [...CATEGORY_OPTIONS]);
-    if (!canonical) {
-      return Response.json(
-        { error: `category must be one of: ${CATEGORY_OPTIONS.join(', ')}` },
-        { status: 400 }
-      );
+    if (body['category'] === null || String(body['category']).trim() === '') {
+      update['category'] = null;
+    } else {
+      const canonical = matchEnum(String(body['category']), [...CATEGORY_OPTIONS]);
+      if (!canonical) {
+        return Response.json(
+          { error: `category must be one of: ${CATEGORY_OPTIONS.join(', ')}` },
+          { status: 400 }
+        );
+      }
+      update['category'] = canonical;
     }
-    update['category'] = canonical;
   }
 
-  // branch (case-insensitive)
+  // branch (case-insensitive, nullable when not yet provided)
   if ('branch' in body) {
-    const canonical = matchEnum(String(body['branch'] ?? ''), [...BRANCH_OPTIONS]);
-    if (!canonical) {
-      return Response.json(
-        { error: `branch must be one of: ${BRANCH_OPTIONS.join(', ')}` },
-        { status: 400 }
-      );
+    if (body['branch'] === null || String(body['branch']).trim() === '') {
+      update['branch'] = null;
+    } else {
+      const canonical = matchEnum(String(body['branch']), [...BRANCH_OPTIONS]);
+      if (!canonical) {
+        return Response.json(
+          { error: `branch must be one of: ${BRANCH_OPTIONS.join(', ')}` },
+          { status: 400 }
+        );
+      }
+      update['branch'] = canonical;
     }
-    update['branch'] = canonical;
   }
 
   // fees_status (case-insensitive)
@@ -350,19 +362,24 @@ export async function PATCH(
     update['status'] = canonical;
   }
 
-  // Phone numbers — clean then validate (database.md §9, rules.md §7)
+  // Phone numbers — clean then validate (nullable when cleared/not yet provided)
   for (const field of ['student_mobile', 'father_mobile', 'mother_mobile'] as const) {
     if (field in body) {
-      const raw = String(body[field] ?? '');
-      if (!isValidMobile(raw)) {
-        return Response.json(
-          {
-            error: `${field}: after stripping spaces, dashes, and +91/91 prefix the number must be exactly 10 digits`,
-          },
-          { status: 400 }
-        );
+      const val = body[field];
+      if (val === null || String(val).trim() === '') {
+        update[field] = null;
+      } else {
+        const raw = String(val);
+        if (!isValidMobile(raw)) {
+          return Response.json(
+            {
+              error: `${field}: after stripping spaces, dashes, and +91/91 prefix the number must be exactly 10 digits`,
+            },
+            { status: 400 }
+          );
+        }
+        update[field] = cleanMobile(raw);
       }
-      update[field] = cleanMobile(raw);
     }
   }
 

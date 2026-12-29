@@ -85,9 +85,9 @@ export interface Student {
 
   // Identity
   full_name: string;
-  gender: Gender;
-  category: Category;
-  branch: Branch;
+  gender: Gender | null;
+  category: Category | null;
+  branch: Branch | null;
 
   // Official IDs
   prn_number: string;          // globally unique
@@ -99,9 +99,9 @@ export interface Student {
   roll_number: number;         // unique within division (not globally)
 
   // Contact
-  student_mobile: string;      // 10 digits after cleaning
-  father_mobile: string;       // 10 digits after cleaning
-  mother_mobile: string;       // 10 digits after cleaning
+  student_mobile: string | null;      // 10 digits after cleaning, or null if not provided
+  father_mobile: string | null;       // 10 digits after cleaning, or null if not provided
+  mother_mobile: string | null;       // 10 digits after cleaning, or null if not provided
   address: string | null;
 
   // Financial / Administrative
@@ -242,17 +242,17 @@ export interface StudentFormData {
  */
 export interface StudentUpdateData {
   full_name?: string;
-  gender?: Gender;
-  category?: Category;
-  branch?: Branch;
+  gender?: Gender | null;
+  category?: Category | null;
+  branch?: Branch | null;
   prn_number?: string;
   cprn_number?: string | null;
   apaar_id?: string | null;
   division_id?: number;
   roll_number?: number;
-  student_mobile?: string;
-  father_mobile?: string;
-  mother_mobile?: string;
+  student_mobile?: string | null;
+  father_mobile?: string | null;
+  mother_mobile?: string | null;
   address?: string | null;
   fees_status?: FeesStatus;
   scholarship_status?: ScholarshipStatus;
